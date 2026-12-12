@@ -98,9 +98,7 @@ namespace Baiye.FusionPower
                 Debug.LogError("[BaiyeFusionPower] Missing template substance: " + template);
                 return;
             }
-            Substance baseSubstance = source.substance;
-            __result = ModUtil.CreateSubstance(id, state, baseSubstance.anim, baseSubstance.material,
-                tint, tint, tint);
+            __result = FusionSubstanceFactory.Create(id, state, source.substance, tint);
         }
     }
 }

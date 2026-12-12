@@ -43,6 +43,27 @@ static partial class Program
     }
     static void Main()
     {
+        Test("ignition UI reads fuel, coolant and both output buffers without changing state",()=>{
+            var r=Reactor(1.9f);
+            Assert(r.p.NeedsIgnition && r.p.NeedsFuelReserve && r.p.NeedsCoolantReserve,"no startup guidance");
+            Near(r.p.TritiumKg,1.9f);Assert(r.p.HasDeuterium && r.p.HasGridRoom && r.p.HasOutputRoom,"inputs or space missing");
+            SetMass(r.s[4],SimHashes.SuperCoolant,20);
+            Assert(!r.p.HasOutputRoom,"missed full coolant output");
+            Near(r.p.TritiumKg,1.9f);
+        });
+        Test("running display drops startup thresholds and restores them after power loss",()=>{
+            var r=Reactor(2);Paid(r.p);
+            Assert(!r.p.NeedsIgnition && r.p.TritiumKg<2 && r.p.CoolantInputKg<20,"startup warning while running");
+            r.op.SetPowered(false);
+            Assert(r.p.NeedsFuelReserve && r.p.NeedsCoolantReserve,"missing restart checks");
+        });
+        Test("breeder distinguishes blocked output from a missing feed",()=>{
+            var b=Breeder(); Assert(b.p.HasStartupFuel&&!b.p.StartupOutputFull,"false warning");
+            SetMass(b.s[3],SimHashes.Hydrogen,5);
+            Assert(b.p.StartupOutputFull,"missed blocked tail gas");
+            SetMass(b.s[1],D,0);
+            Assert(!b.p.HasStartupFuel,"missing feed not shown");
+        });
         Test("secondary reactor ports register gas sink and liquid directions",()=>
         {
             var go=new GameObject {Cell=40};go.Add<Building>();

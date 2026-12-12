@@ -1,17 +1,19 @@
-# Baiye Fusion Power
+# 核子工艺 / Baiye Fusion Power
+
+0.4.6 测试版新增仪表提示。反应堆右表刻线对应 2 kg 氚，选中后底排依次为氘入、冷液入、氚入、冷液出和氦出。增殖器单箭头显示启动，工作时双箭头表示持续增殖。合成炉右下标记闭合表示碳缓冲区已满。
 
 《缺氧：眼冒金星！》的独立氘氚聚变模组。反应堆以**氘和氚**为燃料；普通氢气不能直接投入反应堆。源代码引用本机游戏程序集编译，不分发游戏 DLL。
 
 ## 下载与安装
 
-当前本地开发安装包为 `FusionPower/dist/BaiyeFusionPower-0.4.4.zip`，尚未公开发布。从 [GitHub Releases](https://github.com/baiye-gift/BaiyeFusionPower/releases) 可下载已公开的 `BaiyeFusionPower-0.4.3.zip`，无需自行编译。
+[下载 0.4.6 测试版](https://github.com/baiye-gift/BaiyeFusionPower/releases/download/v0.4.6/BaiyeFusionPower-0.4.6.zip) · [历史版本](https://github.com/baiye-gift/BaiyeFusionPower/releases)。建议先备份存档，工坊和本地版本只启用一份。
 
 1. 保存并完全退出游戏。
 2. 将 ZIP 内的整个 `BaiyeFusionPower` 文件夹放到系统「文档」目录下的 `Klei/OxygenNotIncluded/mods/local/`。已有版本先备份，再替换同名目录；不要再嵌套一层文件夹。
 3. 启动游戏，在模组页面启用 **Baiye Fusion Power**，按游戏提示重启。
 4. 四座建筑均由高级核能研究解锁；请准备外部启动电力、燃料及过冷液回路。
 
-当前本地版本 **0.4.4**，编译验证游戏版本 **U59-744825-SCRPAD**。升级不会清空存档中的库存或热量；锂首次批量落地需要满速累积约 83 秒。本地包和公开下载页均提供 ZIP 的 SHA-256 校验文件。版本历史见 [CHANGELOG.md](CHANGELOG.md)。
+**0.4.6** 包含 0.4.5 的修复，针对 [#1 空瓶器异常](https://github.com/baiye-gift/BaiyeFusionPower/issues/1) 补齐气体与液体的计量条动画数组。已用 744825 与 766861 的托管程序集检查，本地实机测试未再出现该报错。锂首次批量落地需要满速累积约 83 秒。版本历史见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 0.4.3 数据库指南
 
@@ -113,7 +115,9 @@ $modDirectory = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Klei/Ox
 
 ```powershell
 dotnet run --project FusionPower/tests/Regression/Regression.csproj -c Release
-dotnet run --project FusionPower/tests/NativeTags -c Release -- $gameManaged
+dotnet run --project FusionPower/tests/NativeBottle -c Release -p:GameManaged="$gameManaged" -- "$gameManaged"
+# NativeTags 以 U59 为测试环境，请将 $u59Managed 设为该版本的 Managed 目录。
+dotnet run --project FusionPower/tests/NativeTags -c Release -p:GameManaged="$u59Managed" -- "$u59Managed"
 dotnet run --project FusionPower/tests/NativeCodex -c Release -- $gameManaged
 python FusionPower/tools/verify-anims.py --preview FusionPower/dist/verification-0.4.0
 ```

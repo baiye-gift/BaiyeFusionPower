@@ -28,6 +28,14 @@ namespace Baiye.FusionPower
         internal TritiumBreederProcess LinkedBreeder => linkedBreeder;
         internal float AvailableNeutrons => neutronCredit;
         internal StopCause CurrentStopCause => stopCause;
+        internal bool NeedsIgnition => !hasIgnited || !coolantPrimed;
+        internal bool NeedsFuelReserve => !hasIgnited;
+        internal bool NeedsCoolantReserve => !coolantPrimed;
+        internal float TritiumKg => tritium.GetMassAvailable(FusionIds.HashOf(FusionIds.Tritium));
+        internal bool HasDeuterium => deuterium.GetMassAvailable(FusionIds.HashOf(FusionIds.Deuterium)) >= .02f * PowerStep;
+        internal bool HasOutputRoom => Mathf.Min(exhaust.capacityKg,5f)-exhaust.ExactMassStored() >= .04f*PowerStep &&
+            Mathf.Min(coolantOutput.capacityKg,20f)-coolantOutput.ExactMassStored() >= FusionReactorBalance.CoolantKgPerSecond*PowerStep;
+        internal bool HasGridRoom => generator != null && generator.Capacity-generator.JoulesAvailable >= FusionReactorBalance.GrossWatts*PowerStep-.01f;
         internal float CoolantInputKg => coolantInput.GetMassAvailable(SimHashes.SuperCoolant);
         internal float CoolantOutputKg => coolantOutput.GetMassAvailable(SimHashes.SuperCoolant);
         internal float CoolantInputKelvin => StoredTemperature(coolantInput);

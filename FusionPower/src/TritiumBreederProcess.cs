@@ -13,6 +13,11 @@ namespace Baiye.FusionPower
         private bool breeding;
 
         internal bool IsBreeding => breeding;
+        internal bool HasStartupFuel => starterDeuterium!=null &&
+            starterDeuterium.GetMassAvailable(FusionIds.HashOf(FusionIds.Deuterium))>=.02f*PowerStep;
+        internal bool StartupOutputFull => tritium!=null && tailGas!=null &&
+            (Mathf.Min(tritium.capacityKg,5f)-tritium.ExactMassStored()<.015f*PowerStep ||
+             Mathf.Min(tailGas.capacityKg,5f)-tailGas.ExactMassStored()<.005f*PowerStep);
         internal FusionReactorProcess LinkedReactor => linkedReactor;
 
         protected override void OnSpawn()
