@@ -1,12 +1,12 @@
 # 核子工艺 / Baiye Fusion Power
 
-0.4.6 测试版新增仪表提示。反应堆右表刻线对应 2 kg 氚，选中后底排依次为氘入、冷液入、氚入、冷液出和氦出。增殖器单箭头显示启动，工作时双箭头表示持续增殖。合成炉右下标记闭合表示碳缓冲区已满。
+0.4.9 测试版更新反应堆动画和三α核合成炉轨道诊断，保留四种建筑的半透明蓝图。反应堆右表刻线对应 2 kg 氚，选中后底排依次为氘入、冷液入、氚入、冷液出和氦出。增殖器单箭头显示启动，工作时双箭头表示持续增殖。合成炉右下标记闭合表示碳缓冲区已满。
 
 《缺氧：眼冒金星！》的独立氘氚聚变模组。反应堆以**氘和氚**为燃料；普通氢气不能直接投入反应堆。源代码引用本机游戏程序集编译，不分发游戏 DLL。
 
 ## 下载与安装
 
-[下载 0.4.6 测试版](https://github.com/baiye-gift/BaiyeFusionPower/releases/download/v0.4.6/BaiyeFusionPower-0.4.6.zip) · [历史版本](https://github.com/baiye-gift/BaiyeFusionPower/releases)。建议先备份存档，工坊和本地版本只启用一份。
+[旧版 0.4.6](https://github.com/baiye-gift/BaiyeFusionPower/releases/download/v0.4.6/BaiyeFusionPower-0.4.6.zip) · [历史版本](https://github.com/baiye-gift/BaiyeFusionPower/releases)。建议先备份存档，工坊和本地版本只启用一份。
 
 1. 保存并完全退出游戏。
 2. 将 ZIP 内的整个 `BaiyeFusionPower` 文件夹放到系统「文档」目录下的 `Klei/OxygenNotIncluded/mods/local/`。已有版本先备份，再替换同名目录；不要再嵌套一层文件夹。

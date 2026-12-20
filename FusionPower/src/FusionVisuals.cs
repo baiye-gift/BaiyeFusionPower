@@ -93,6 +93,12 @@ namespace Baiye.FusionPower
             bool active = operational.IsOperational && process != null
                 && GameClock.Instance.GetTime() - process.LastWorkTime <= 0.4f;
             DrawInstruments(active);
+            // Keep the plasma spinning across short battery throttling gaps.
+            // Instruments and production still use the real work state.
+            if (machine == Machine.Reactor && lastAnimatedActive == true && process is FusionReactorProcess reactor
+                && reactor.CurrentStopCause == FusionReactorProcess.StopCause.PowerOutput
+                && operational.IsOperational && GameClock.Instance.GetTime() - process.LastWorkTime <= 1.2f)
+                active = true;
             if (lastAnimatedActive == active) return;
             if (active)
             {
