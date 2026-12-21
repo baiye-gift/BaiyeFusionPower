@@ -7,10 +7,10 @@ namespace Baiye.FusionPower
     {
         private static void Postfix()
         {
-            ModUtil.AddBuildingToPlanScreen((HashedString)"Refining", FusionIds.Separator);
-            ModUtil.AddBuildingToPlanScreen((HashedString)"HEP", FusionIds.Breeder);
-            ModUtil.AddBuildingToPlanScreen((HashedString)"Power", FusionIds.Reactor);
-            ModUtil.AddBuildingToPlanScreen((HashedString)"Power", FusionIds.TripleAlpha);
+            ModUtil.AddBuildingToPlanScreen((HashedString)"Refining", FusionIds.Separator, "baiyefusion");
+            ModUtil.AddBuildingToPlanScreen((HashedString)"HEP", FusionIds.Breeder, "baiyefusion");
+            ModUtil.AddBuildingToPlanScreen((HashedString)"Power", FusionIds.Reactor, "baiyefusion");
+            ModUtil.AddBuildingToPlanScreen((HashedString)"Power", FusionIds.TripleAlpha, "baiyefusion");
 
             var tech = Db.Get().Techs.Get("AdvancedNuclearResearch");
             if (tech != null)

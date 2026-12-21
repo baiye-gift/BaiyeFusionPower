@@ -24,12 +24,13 @@ namespace Baiye.FusionPower
             def.Overheatable = false;
             def.Floodable = false;
             def.InputConduitType = ConduitType.Gas;
-            def.UtilityInputOffset = new CellOffset(-2, 0);
+            def.UtilityInputOffset = new CellOffset(0, 0);
             def.OutputConduitType = ConduitType.Gas;
             def.UtilityOutputOffset = new CellOffset(2, 0);
             def.PowerInputOffset = new CellOffset(0, 0);
             def.LogicInputPorts = LogicOperationalController.CreateSingleInputPortList(new CellOffset(0, 0));
             def.AudioCategory = "HollowMetal";
+            PlantControls.AddPorts(def, new CellOffset(2, 3));
             FusionCodex.Attach(def);
             return def;
         }
@@ -52,7 +53,7 @@ namespace Baiye.FusionPower
             tritium.showInUI = true;
             tritium.SetDefaultStoredItemModifiers(Storage.StandardSealedStorage);
             Storage exhaust = go.AddComponent<Storage>();
-            exhaust.capacityKg = 5f;
+            exhaust.capacityKg = 20f;
             exhaust.showInUI = true;
             exhaust.SetDefaultStoredItemModifiers(Storage.StandardSealedStorage);
             Storage coolantInput = go.AddComponent<Storage>();
@@ -75,7 +76,7 @@ namespace Baiye.FusionPower
             deuteriumConsumer.alwaysConsume = true;
 
             ConduitSecondaryInput tritiumPort = go.AddComponent<ConduitSecondaryInput>();
-            tritiumPort.portInfo = new ConduitPortInfo(ConduitType.Gas, new CellOffset(0, 0));
+            tritiumPort.portInfo = new ConduitPortInfo(ConduitType.Gas, new CellOffset(1, 0));
             ConduitConsumer tritiumConsumer = go.AddComponent<ConduitConsumer>();
             tritiumConsumer.conduitType = ConduitType.Gas;
             tritiumConsumer.useSecondaryInput = true;
@@ -88,7 +89,7 @@ namespace Baiye.FusionPower
             tritiumConsumer.alwaysConsume = true;
 
             ConduitSecondaryInput coolantInputPort = go.AddComponent<ConduitSecondaryInput>();
-            coolantInputPort.portInfo = new ConduitPortInfo(ConduitType.Liquid, new CellOffset(-1, 0));
+            coolantInputPort.portInfo = new ConduitPortInfo(ConduitType.Liquid, new CellOffset(-1, 3));
             ConduitConsumer coolantConsumer = go.AddComponent<ConduitConsumer>();
             coolantConsumer.conduitType = ConduitType.Liquid;
             coolantConsumer.useSecondaryInput = true;
@@ -107,7 +108,7 @@ namespace Baiye.FusionPower
             dispenser.alwaysDispense = true;
 
             ConduitSecondaryOutput coolantOutputPort = go.AddComponent<ConduitSecondaryOutput>();
-            coolantOutputPort.portInfo = new ConduitPortInfo(ConduitType.Liquid, new CellOffset(1, 0));
+            coolantOutputPort.portInfo = new ConduitPortInfo(ConduitType.Liquid, new CellOffset(0, 3));
             ConduitDispenser coolantDispenser = go.AddComponent<ConduitDispenser>();
             coolantDispenser.conduitType = ConduitType.Liquid;
             coolantDispenser.useSecondaryOutput = true;
@@ -127,7 +128,13 @@ namespace Baiye.FusionPower
             go.AddOrGet<FusionReactorProcess>();
             go.AddOrGet<FusionBatchDispenser>();
             go.AddOrGet<FusionNeutronStatus>();
+            go.AddOrGet<PlantControls>();
             go.AddOrGet<FusionVisuals>().machine = FusionVisuals.Machine.Reactor;
+        }
+
+        public override void DoPostConfigurePreview(BuildingDef def,GameObject go)
+        {
+            go.AddOrGet<NeutronPlacementGuide>();
         }
 
         public override void DoPostConfigureComplete(GameObject go)

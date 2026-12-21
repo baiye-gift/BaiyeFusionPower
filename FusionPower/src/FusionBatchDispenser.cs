@@ -55,7 +55,8 @@ namespace Baiye.FusionPower
                     PrimaryElement element = item != null ? item.GetComponent<PrimaryElement>() : null;
                     if (element == null || !element.Element.IsGas || !Allowed(dispenser, element.ElementID)) continue;
                     if (element.Mass > 0f) dispenser.empty = false;
-                    float packet = PacketSize(element.Mass, contents.mass);
+                    // Short startup and interrupted production runs must not strand sub-kg fuel.
+                    float packet = element.Mass < MinimumPacket && contents.mass <= 0f ? element.Mass : PacketSize(element.Mass,contents.mass);
                     if (packet <= 0f || (contents.mass > 0f && contents.element != element.ElementID))
                     {
                         if (element.Mass >= MinimumPacket) dispenser.blocked = true;

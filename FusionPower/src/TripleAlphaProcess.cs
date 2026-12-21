@@ -56,7 +56,7 @@ namespace Baiye.FusionPower
         private bool Stop(StopCause cause)
         {
             if (cause == StopCause.Coolant) coolantPrimed = false;
-            if (cause != stopCause) Debug.Log("[BaiyeFusionPower] Triple alpha stopped: " + cause);
+            if (cause != stopCause && PlantOptions.Current.Diagnostics) Debug.Log("[BaiyeFusionPower] Triple alpha stopped: " + cause);
             stopCause = cause;
             return false;
         }
@@ -132,11 +132,11 @@ namespace Baiye.FusionPower
             coolantPrimed = true;
             samples.Enqueue(new Sample { time = GameClock.Instance.GetTime(), coolantHeat = heat });
             TrimSamples();
-            if (stopCause != StopCause.None) Debug.Log("[BaiyeFusionPower] Triple alpha resumed");
+            if (stopCause != StopCause.None) if(PlantOptions.Current.Diagnostics) Debug.Log("[BaiyeFusionPower] Triple alpha resumed");
             stopCause = StopCause.None;
             if (GameClock.Instance.GetTime() >= nextLogTime)
             {
-                Debug.Log("[BaiyeFusionPower] Triple alpha telemetry: gross5s=" + AverageGrossWatts
+                if(PlantOptions.Current.Diagnostics) Debug.Log("[BaiyeFusionPower] Triple alpha telemetry: gross5s=" + AverageGrossWatts
                     + " W, coolantHeat5s=" + AverageCoolantHeat + " kDTU/s, helium=" + HeliumKg
                     + " kg, carbon=" + CarbonKg + " kg, in=" + (inputTemperature - 273.15f)
                     + " C, out=" + (outputTemperature - 273.15f) + " C, defect=" + totalMassDefectKg + " kg");

@@ -26,7 +26,12 @@ def load(name):
 
 def verify(name):
     folder, files, anims = load(name)
-    assert len(files) == 108 and len(anims) == 10
+    assert [o.get("file") for o in anims["place"].iter("object")]==["108"], "missing dedicated blueprint "+name
+    with Image.open(folder/"plan_0.png") as plan:
+        assert 185<=plan.getchannel("A").getextrema()[1]<=220
+        assert sum(plan.getchannel("A").histogram()[30:90])>500
+        assert all(lo==255 for lo,hi in plan.getextrema()[:3])
+    assert len(files) > 109 and len(anims) == 10
     for f in files.values():
         with Image.open(folder / f["name"]) as img:
             assert img.size == (int(f["width"]), int(f["height"])), f["name"]
@@ -47,7 +52,7 @@ def verify(name):
             assert not img.getchannel("A").getbbox(), "empty meter has visible pixels"
         with Image.open(folder / last["name"]) as img:
             assert img.getchannel("A").getbbox(), "full meter invisible"
-    for a in ("off", "on", "place", "working_pre", "working_loop", "working_pst"):
+    for a in ("off", "on", "working_pre", "working_loop", "working_pst"):
         timelines = {t.attrib["name"]: t for t in anims[a].findall("timeline")}
         assert "body_1" not in timelines, "full tanks baked into operating background"
         assert {"motion_0","meter_left_target_0","meter_right_target_0"} <= timelines.keys()
@@ -62,7 +67,7 @@ def verify(name):
     if not atlas.exists(): atlas = next((ROOT / "anim/assets" / name).glob("*.png"))
     with Image.open(atlas) as img:
         assert img.size == (2048,2048), "unexpected texture memory growth"
-    print("PASS",name,"10 animations, 108 files, 51 meter positions, valid references, 2048 atlas")
+    print("PASS",name,len(files),"files, 10 animations, 51 meter positions, valid references, 2048 atlas")
     return folder,files,anims
 
 def draw_object(canvas, folder, files, obj, origin):

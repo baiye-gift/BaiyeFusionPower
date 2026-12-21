@@ -9,6 +9,7 @@ namespace Baiye.FusionPower
         {
             base.OnLoad(harmony);
             FusionStrings.Register();
+            PlantOptions.Register(this);
             FusionStrings.RefreshLoadedElements();
         }
     }

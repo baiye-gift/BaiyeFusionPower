@@ -9,7 +9,7 @@ namespace Baiye.FusionPower
         internal enum StopCause { None, Deuterium, Tritium, Coolant, Output, CoolantHot, BodyHot, Reserve, CoolantReserve, PowerOutput }
         internal const float StartTritium = 2f;
 
-        private static readonly List<FusionReactorProcess> reactors = new List<FusionReactorProcess>();
+        internal static readonly List<FusionReactorProcess> reactors = new List<FusionReactorProcess>();
         private Storage deuterium;
         private Storage tritium;
         private Storage exhaust;
@@ -33,7 +33,7 @@ namespace Baiye.FusionPower
         internal bool NeedsCoolantReserve => !coolantPrimed;
         internal float TritiumKg => tritium.GetMassAvailable(FusionIds.HashOf(FusionIds.Tritium));
         internal bool HasDeuterium => deuterium.GetMassAvailable(FusionIds.HashOf(FusionIds.Deuterium)) >= .02f * PowerStep;
-        internal bool HasOutputRoom => Mathf.Min(exhaust.capacityKg,5f)-exhaust.ExactMassStored() >= .04f*PowerStep &&
+        internal bool HasOutputRoom => exhaust.capacityKg-exhaust.ExactMassStored() >= .04f*PowerStep &&
             Mathf.Min(coolantOutput.capacityKg,20f)-coolantOutput.ExactMassStored() >= FusionReactorBalance.CoolantKgPerSecond*PowerStep;
         internal bool HasGridRoom => generator != null && generator.Capacity-generator.JoulesAvailable >= FusionReactorBalance.GrossWatts*PowerStep-.01f;
         internal float CoolantInputKg => coolantInput.GetMassAvailable(SimHashes.SuperCoolant);
@@ -87,7 +87,7 @@ namespace Baiye.FusionPower
             if (cause == StopCause.Coolant) coolantPrimed = false;
             if (cause == StopCause.Deuterium || cause == StopCause.Tritium || cause == StopCause.Reserve)
                 hasIgnited = false;
-            if (stopCause != cause)
+            if (PlantOptions.Current.Diagnostics && stopCause != cause)
             {
                 string ports = "";
                 if (inputConsumers != null)
@@ -111,8 +111,9 @@ namespace Baiye.FusionPower
             coolantOutput = stores[4];
             inputConsumers = GetComponents<ConduitConsumer>();
             generator = GetComponent<Generator>();
-            // Rebuild transient neutron links and qualify fuel reserve after a load.
-            hasIgnited = false;
+            // A reload must not debit another startup batch. Never trust the
+            // saved ignition bit if the working fuel has disappeared.
+            hasIgnited = hasIgnited && HasDeuterium && TritiumKg >= .03f*PowerStep;
             coolantPrimed = false;
             workSamples.Clear();
             nextTelemetryLog = GameClock.Instance.GetTime() + 10f;
@@ -131,15 +132,15 @@ namespace Baiye.FusionPower
         internal static FusionReactorProcess FindProvider(TritiumBreederProcess breeder, float minimumCredit = 0f)
         {
             FusionReactorProcess current = breeder.LinkedReactor;
-            if (current != null && current.neutronCredit >= minimumCredit && current.CanSupply(breeder))
+            if (current != null && breeder.Accepts(current) && current.neutronCredit >= minimumCredit && current.CanSupply(breeder))
                 return current;
             FusionReactorProcess nearest = null;
             float nearestDistance = float.MaxValue;
             foreach (FusionReactorProcess reactor in reactors)
             {
-                if (reactor == null || reactor.neutronCredit < minimumCredit || !reactor.CanSupply(breeder)) continue;
+                if (reactor == null || !breeder.Accepts(reactor) || reactor.neutronCredit < minimumCredit || !reactor.CanSupply(breeder)) continue;
                 float distance = Vector3.Distance(reactor.transform.position, breeder.transform.position);
-                if (distance < nearestDistance)
+                if (distance < nearestDistance || (distance == nearestDistance && nearest != null && Grid.PosToCell(reactor.gameObject) < Grid.PosToCell(nearest.gameObject)))
                 {
                     nearest = reactor;
                     nearestDistance = distance;
@@ -150,7 +151,7 @@ namespace Baiye.FusionPower
 
         private bool CanSupply(TritiumBreederProcess breeder)
         {
-            if (operational == null || !operational.IsOperational || !operational.IsActive || breeder == null) return false;
+            if (operational == null || !operational.IsOperational || breeder == null || (!operational.IsActive && neutronCredit <= 0f)) return false;
             if (!InRange(breeder)) return false;
             if (linkedBreeder != null && linkedBreeder != breeder)
             {
@@ -161,7 +162,7 @@ namespace Baiye.FusionPower
             return true;
         }
 
-        private bool InRange(TritiumBreederProcess breeder)
+        internal bool InRange(TritiumBreederProcess breeder)
         {
             int reactorCell = Grid.PosToCell(gameObject);
             int breederCell = Grid.PosToCell(breeder.gameObject);
@@ -214,7 +215,7 @@ namespace Baiye.FusionPower
             if (generator == null || generator.Capacity - generator.JoulesAvailable
                 < FusionReactorBalance.GrossWatts * dt - 0.01f)
                 return Stop(StopCause.PowerOutput);
-            if (Mathf.Min(exhaust.capacityKg, 5f) - exhaust.ExactMassStored() < heliumMass ||
+            if (exhaust.capacityKg - exhaust.ExactMassStored() < heliumMass ||
                 Mathf.Min(coolantOutput.capacityKg, 20f) - coolantOutput.ExactMassStored() < coolantMass)
                 return Stop(StopCause.Output);
             if (GetComponent<PrimaryElement>().Temperature >= 1473.15f)
@@ -240,9 +241,9 @@ namespace Baiye.FusionPower
                 / (coolantMass * CoolantSpecificHeat);
             deuterium.ConsumeIgnoringDisease(FusionIds.TagOf(FusionIds.Deuterium), deuteriumMass);
             tritium.ConsumeIgnoringDisease(FusionIds.TagOf(FusionIds.Tritium), tritiumMass);
-            coolantInput.ConsumeIgnoringDisease(SimHashes.SuperCoolant.CreateTag(), coolantMass);
+            coolantInput.ConsumeAndGetDisease(SimHashes.SuperCoolant.CreateTag(), coolantMass, out float consumed, out var germs, out _);
             exhaust.AddGasChunk(FusionIds.HashOf(FusionIds.Helium), heliumMass, 700f, byte.MaxValue, 0, false);
-            coolantOutput.AddLiquid(SimHashes.SuperCoolant, coolantMass, outputTemperature, byte.MaxValue, 0);
+            coolantOutput.AddLiquid(SimHashes.SuperCoolant, consumed, outputTemperature, germs.idx, germs.count);
             generator.GenerateJoules(FusionReactorBalance.GrossWatts * dt);
             coolantPrimed = true;
             workSamples.Enqueue(GameClock.Instance.GetTime());
@@ -250,7 +251,7 @@ namespace Baiye.FusionPower
             float measuredWatts = AverageGrossWatts;
             if (GameClock.Instance.GetTime() >= nextTelemetryLog)
             {
-                Debug.Log("[BaiyeFusionPower] Reactor telemetry: gross5s=" + measuredWatts
+                if(PlantOptions.Current.Diagnostics) Debug.Log("[BaiyeFusionPower] Reactor telemetry: gross5s=" + measuredWatts
                     + " W, coolantHeat5s=" + AverageCoolantHeat + " kDTU/s, cold=" + CoolantInputKg
                     + " kg, hot=" + CoolantOutputKg + " kg, stepIn=" + (inputTemperature - 273.15f)
                     + " C, stepOut=" + (outputTemperature - 273.15f) + " C, generator=" + StoredJoules + " J");
@@ -258,7 +259,7 @@ namespace Baiye.FusionPower
             }
             neutronCredit = Mathf.Min(0.03f, neutronCredit + 0.01f * dt);
             hasIgnited = true;
-            if (stopCause != StopCause.None) Debug.Log("[BaiyeFusionPower] Reactor resumed");
+            if (stopCause != StopCause.None && PlantOptions.Current.Diagnostics) Debug.Log("[BaiyeFusionPower] Reactor resumed");
             stopCause = StopCause.None;
             return true;
         }

@@ -54,7 +54,7 @@ public static class Hash
 }
 public struct Tag { public int id; public Tag(int id){this.id=id;} }
 public static class TagManager { public static Tag Create(string s)=>new(Hash.SDBMLower(s)); }
-public enum SimHashes { Water=1, Brine=2, SuperCoolant=3, Hydrogen=4, RefinedCarbon=5, SaltWater=6 }
+public enum SimHashes { Water=1, Brine=2, SuperCoolant=3, Hydrogen=4, RefinedCarbon=5, SaltWater=6, Salt=7 }
 public static class GameTagExtensions { public static Tag CreateTag(this SimHashes s)=>new((int)s); }
 public class Element { public int idx; public bool IsGas; public float specificHeatCapacity; }
 public static class ElementLoader
@@ -181,3 +181,13 @@ public class StructureTemperatures
 {public float energy;public object GetHandle(UnityEngine.GameObject g)=>g;public void ProduceEnergy(object h,float q,string name,float dt)=>energy+=q;}
 public static class GameComps {public static StructureTemperatures StructureTemperatures=new();}
 public class FallingWater {public static FallingWater instance;public void AddParticle(int c,int idx,float m,float t,byte d,int n){} }
+
+public class PlantControls : KMonoBehaviour {
+    public int Mode=0;
+    public bool Ground;
+    public float BatchKg=5;
+    public bool AllowStep()=>true;
+    public bool Accepts(Baiye.FusionPower.FusionReactorProcess p)=>true;
+    public Baiye.FusionPower.FusionReactorProcess TargetReactor()=>null;
+}
+public class PlantOptions {public static PlantOptions Current=new(); public bool Diagnostics=false;}

@@ -31,19 +31,19 @@ namespace Baiye.FusionPower
             {
                 var powerStatus = new StatusItem("BAIYE_FUSION_POWER",
                     "{OVERVIEW}",
-                    zh ? "底排从左到右：氘入、冷液入、氚入、冷液出、氦出。中格共用电力与自动化接口。\n左表为氘，右表为氚，刻线代表首次点火所需的 2 kg。\n近 5 秒实际平均发电：{POWER} kW；过冷液余热：{HEAT} MDTU/s。\n入口缓冲：{COLD}/20 kg，{COLDTEMP}；出口缓冲：{HOT}/20 kg，{HOTTEMP}。\n额定发电 16 kW，堆内耗电 2 kW；额定剩余 14 kW，尚未扣除燃料制备、泵和冷却耗电。\n发电与耗电共用原有电力接点；点火需要外部电源。电力缓存：{JOULES} kJ；输出无空间时停机。"
-                       : "Bottom row: D in, coolant in, T in, coolant out, He out. Power and automation share the centre cell.\nLeft gauge: D. Right gauge: T. The notch marks 2 kg for ignition.\nActual five-second average generation: {POWER} kW; coolant waste heat: {HEAT} MDTU/s.\nInlet buffer: {COLD}/20 kg, {COLDTEMP}; outlet buffer: {HOT}/20 kg, {HOTTEMP}.\nRated generation 16 kW, reactor demand 2 kW, leaving 14 kW before fuel preparation, pumps and cooling.\nGeneration shares the existing power connector; startup requires external power. Electrical buffer: {JOULES} kJ; stops when full.",
+                    zh ? "底排第 3 至 5 格依次为氘入、氚入、氦出。顶部第 2 格冷液入，第 3 格热液出。中格共用电力与自动化接口。\n左表为氘，右表为氚，刻线代表首次点火所需的 2 kg。\n近 5 秒实际平均发电：{POWER}；过冷液余热：{HEAT}。\n入口缓冲：{COLD} / 20 kg，{COLDTEMP}；出口缓冲：{HOT} / 20 kg，{HOTTEMP}。\n额定发电 16 kW，堆内耗电 2 kW；额定剩余 14 kW，尚未扣除燃料制备、泵和冷却耗电。\n发电与耗电共用原有电力接点；点火需要外部电源。电力缓存：{JOULES}；输出无空间时停机。"
+                       : "Bottom 3–5: D in, T in, He out. Top 2–3: coolant in and out. Power and automation share the centre cell.\nLeft gauge: D. Right gauge: T. The notch marks 2 kg for ignition.\nActual five-second average generation: {POWER}; coolant waste heat: {HEAT}.\nInlet buffer: {COLD} / 20 kg, {COLDTEMP}; outlet buffer: {HOT} / 20 kg, {HOTTEMP}.\nRated generation 16 kW, reactor demand 2 kW, leaving 14 kW before fuel preparation, pumps and cooling.\nGeneration shares the existing power connector; startup requires external power. Electrical buffer: {JOULES}; stops when full.",
                     "", StatusItem.IconType.Info, NotificationType.Neutral, false,
                     OverlayModes.Power.ID, showWorldIcon: false);
                 powerStatus.resolveStringCallback = (value, data) => value
                     .Replace("{OVERVIEW}", Overview(zh))
-                    .Replace("{POWER}", (reactor.AverageGrossWatts / 1000f).ToString("0.00"))
-                    .Replace("{HEAT}", (reactor.AverageCoolantHeat / 1000f).ToString("0.000"))
-                    .Replace("{COLD}", reactor.CoolantInputKg.ToString("0.0"))
-                    .Replace("{HOT}", reactor.CoolantOutputKg.ToString("0.0"))
+                    .Replace("{POWER}", BaiyeUnits.Power(reactor.AverageGrossWatts))
+                    .Replace("{HEAT}", BaiyeUnits.Heat(reactor.AverageCoolantHeat))
+                    .Replace("{COLD}", BaiyeUnits.Mass(reactor.CoolantInputKg))
+                    .Replace("{HOT}", BaiyeUnits.Mass(reactor.CoolantOutputKg))
                     .Replace("{COLDTEMP}", Temperature(reactor.CoolantInputKelvin, zh))
                     .Replace("{HOTTEMP}", Temperature(reactor.CoolantOutputKelvin, zh))
-                    .Replace("{JOULES}", (reactor.StoredJoules / 1000f).ToString("0.0"));
+                    .Replace("{JOULES}", BaiyeUnits.Energy(reactor.StoredJoules));
                 powerHandle = selectable.AddStatusItem(powerStatus, this);
             }
         }
@@ -51,10 +51,10 @@ namespace Baiye.FusionPower
         private string Overview(bool zh)
         {
             if (!reactor.NeedsIgnition)
-                return zh ? "机内发电 {POWER} kW · 入口冷液 {COLD} kg" : "Generation {POWER} kW · coolant {COLD} kg";
-            string t = reactor.TritiumKg.ToString("0.###");
-            string fuel = reactor.NeedsFuelReserve ? t+"/2 kg" : t+" kg";
-            string cold = reactor.NeedsCoolantReserve ? "{COLD}/20 kg" : "{COLD} kg";
+                return zh ? "机内发电 {POWER} · 入口冷液 {COLD}" : "Generation {POWER} · coolant {COLD}";
+            string t = BaiyeUnits.Mass(reactor.TritiumKg);
+            string fuel = reactor.NeedsFuelReserve ? t+" / 2 kg" : t;
+            string cold = reactor.NeedsCoolantReserve ? "{COLD} / 20 kg" : "{COLD}";
             string power = supply==null || !supply.IsPowered ? (zh?"检查外部电源":"check external power") : (zh?"已供电":"powered");
             string ports = reactor.HasOutputRoom ? (zh?"出口有余量":"output room OK") : (zh?"出口缓冲满":"output buffer full");
             if (!reactor.HasGridRoom) ports += zh?" · 发电缓存受限":" · generator buffer limited";
@@ -66,7 +66,7 @@ namespace Baiye.FusionPower
         }
 
         private static string Temperature(float kelvin, bool zh) => float.IsNaN(kelvin)
-            ? (zh ? "空" : "empty") : (kelvin - 273.15f).ToString("0.0") + " °C";
+            ? (zh ? "空" : "empty") : (kelvin - 273.15f).ToString("0.#") + " °C";
 
         private string CurrentState()
         {
@@ -98,7 +98,8 @@ namespace Baiye.FusionPower
             {
                 if(!GetComponent<Operational>().IsOperational)
                     return zh?"检查电力、自动化和启用状态":"check power, automation and enable state";
-                if(breeder.StartupOutputFull)
+                if(breeder.Waiting)return zh?"等待中子或锂-6":"waiting for neutrons or lithium";
+                if(!breeder.IsBreeding && breeder.StartupOutputFull)
                     return zh?"检查氚与尾气出口":"check tritium and exhaust outlets";
                 if (breeder.LinkedReactor != null && breeder.LinkedReactor.GetComponent<Operational>().IsActive)
                     return breeder.IsBreeding && GetComponent<Operational>().IsActive

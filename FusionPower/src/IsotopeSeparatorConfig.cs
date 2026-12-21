@@ -17,7 +17,7 @@ namespace Baiye.FusionPower
                 MATERIALS.REFINED_METALS, 1873.15f, BuildLocationRule.OnFloor,
                 BUILDINGS.DECOR.PENALTY.TIER1, NOISE_POLLUTION.NOISY.TIER1);
             def.RequiresPowerInput = true;
-            def.EnergyConsumptionWhenActive = 480f;
+            def.EnergyConsumptionWhenActive = 960f;
             def.SelfHeatKilowattsWhenActive = 1f;
             def.Overheatable = true;
             def.OverheatTemperature = 398.15f;
@@ -29,6 +29,7 @@ namespace Baiye.FusionPower
             def.PowerInputOffset = new CellOffset(0, 0);
             def.LogicInputPorts = LogicOperationalController.CreateSingleInputPortList(new CellOffset(0, 0));
             def.AudioCategory = "Metal";
+            PlantControls.AddPorts(def, new CellOffset(1, 2));
             FusionCodex.Attach(def);
             return def;
         }
@@ -46,17 +47,22 @@ namespace Baiye.FusionPower
             gasOutput.showInUI = true;
             gasOutput.SetDefaultStoredItemModifiers(Storage.StandardSealedStorage);
             Storage solids = go.AddComponent<Storage>();
-            solids.capacityKg = 10f;
+            solids.capacityKg = 20f;
             solids.showInUI = true;
             solids.SetDefaultStoredItemModifiers(Storage.StandardSealedStorage);
             Storage depletedLiquid = go.AddComponent<Storage>();
-            depletedLiquid.capacityKg = 20f;
+            depletedLiquid.capacityKg = 30f;
             depletedLiquid.showInUI = true;
             depletedLiquid.SetDefaultStoredItemModifiers(Storage.StandardSealedStorage);
 
+            Storage salt = go.AddComponent<Storage>();
+            salt.capacityKg = 10f;
+            salt.showInUI = true;
+            salt.SetDefaultStoredItemModifiers(Storage.StandardSealedStorage);
+
             ConduitConsumer consumer = go.AddOrGet<ConduitConsumer>();
             consumer.conduitType = ConduitType.Liquid;
-            consumer.consumptionRate = 10f;
+            consumer.consumptionRate = 1f;
             consumer.capacityKG = 20f;
             consumer.capacityTag = GameTags.Liquid;
             consumer.wrongElementResult = ConduitConsumer.WrongElementResult.Dump;
@@ -74,12 +80,13 @@ namespace Baiye.FusionPower
             ConduitDispenser liquidDispenser = go.AddComponent<ConduitDispenser>();
             liquidDispenser.conduitType = ConduitType.Liquid;
             liquidDispenser.useSecondaryOutput = true;
-            liquidDispenser.elementFilter = (SimHashes[])IsotopeSeparatorProcess.AcceptedLiquids.Clone();
+            liquidDispenser.elementFilter = new[] { SimHashes.Water };
             liquidDispenser.storage = depletedLiquid;
             liquidDispenser.alwaysDispense = true;
 
             go.AddOrGet<IsotopeSeparatorProcess>();
             go.AddOrGet<FusionBatchDispenser>();
+            go.AddOrGet<PlantControls>();
             go.AddOrGet<FusionVisuals>().machine = FusionVisuals.Machine.Separator;
         }
 

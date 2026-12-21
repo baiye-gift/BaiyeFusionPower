@@ -29,7 +29,7 @@ static partial class Program
     static (FusionReactorProcess p,Storage[] s,Operational op,GameObject go) Reactor(float tritium=2.1f)
     {var f=Fixture<FusionReactorProcess>(2,10,5,20,20);SetMass(f.s[0],D,1);SetMass(f.s[1],T,tritium);SetMass(f.s[3],SimHashes.SuperCoolant,20,373.15f);return f;}
     static (TritiumBreederProcess p,Storage[] s,Operational op,GameObject go) Breeder(float lithium=1)
-    {var f=Fixture<TritiumBreederProcess>(50,5,5,5);SetMass(f.s[0],Li,lithium);SetMass(f.s[1],D,.1f);return f;}
+    {var f=Fixture<TritiumBreederProcess>(50,5,5,20,5);SetMass(f.s[0],Li,lithium);SetMass(f.s[1],D,.1f);return f;}
     static void Paid(FusionProcessBase p){p.Sim200ms(.2f);p.OnPowerSettlement(p.GetComponent<Operational>().IsActive?2000:0,true);}
     static void Test(string name,Action run)
     {
@@ -59,7 +59,7 @@ static partial class Program
         });
         Test("breeder distinguishes blocked output from a missing feed",()=>{
             var b=Breeder(); Assert(b.p.HasStartupFuel&&!b.p.StartupOutputFull,"false warning");
-            SetMass(b.s[3],SimHashes.Hydrogen,5);
+            SetMass(b.s[4],SimHashes.Hydrogen,5);
             Assert(b.p.StartupOutputFull,"missed blocked tail gas");
             SetMass(b.s[1],D,0);
             Assert(!b.p.HasStartupFuel,"missing feed not shown");
@@ -194,7 +194,7 @@ static partial class Program
                 GameClock.Instance.time+=.2f;
                 if(i==1000)SetMass(b.s[0],Li,0);if(i==1025)SetMass(b.s[0],Li,50);
                 if(b.go.GetComponent<ConduitConsumer>().isOn){b.s[1].AddGasChunk(D,.004f,350,255,0);}else{r.s[0].AddGasChunk(D,.004f,350,255,0);}
-                SetMass(r.s[3],SimHashes.SuperCoolant,20,373.15f);SetMass(r.s[4],SimHashes.SuperCoolant,0);SetMass(r.s[2],He,0);SetMass(b.s[3],He,0);SetMass(b.s[3],SimHashes.Hydrogen,0);
+                SetMass(r.s[3],SimHashes.SuperCoolant,20,373.15f);SetMass(r.s[4],SimHashes.SuperCoolant,0);SetMass(r.s[2],He,0);SetMass(b.s[3],He,0);SetMass(b.s[4],SimHashes.Hydrogen,0);
                 r.go.GetComponent<Generator>().ConsumeEnergy(3200); // explicit external electrical load
                 r.p.Sim200ms(.2f);b.p.Sim200ms(.2f);float dw=b.op.IsActive?1200:0;float rw=r.op.IsActive?2000:0;
                 b.p.OnPowerSettlement(dw,true);r.p.OnPowerSettlement(rw,true);if(r.s[4].ExactMassStored()>0)reactions++;

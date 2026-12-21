@@ -53,7 +53,7 @@ static class Program
                 var e=append(Entry(id),true);var en=append(Entry(id),false);
                 Check(e.contentContainers.Count==en.contentContainers.Count&&!Body(en).Contains("核子工艺链"),"missing English sections");
                 var b=Body(e);Check(b.Contains("接口")&&b.Contains("游戏"),"missing operation explanation");
-                if(id=="BaiyeFusionReactor")Check(b.Contains("2 kg 氚")&&b.Contains("2 MDTU/s")&&b.Contains("(-2,0)")&&b.Contains("680 K"),"wrong reactor guide");
+                if(id=="BaiyeFusionReactor")Check(b.Contains("2 kg 氚")&&b.Contains("2 MDTU/s")&&b.Contains("第 3 格进氘")&&b.Contains("680 K"),"wrong reactor guide");
             });
         }
         Test("unknown or null entries are untouched",()=>

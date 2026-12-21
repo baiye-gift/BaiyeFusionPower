@@ -26,14 +26,16 @@ Get-ChildItem (Join-Path $root 'anim/assets') -Directory | ForEach-Object {
     Copy-Item (Join-Path $_.FullName '*') $animationDest -Force
 }
 
+Copy-Item (Join-Path $root 'lib/PLib.dll') $package -Force
+Copy-Item (Join-Path $root 'lib/PLib-LICENSE.txt') $package -Force
 $dlls=Get-ChildItem -LiteralPath $package -Recurse -Filter '*.dll'
-if($dlls.Count -ne 1 -or $dlls[0].Name -ne 'BaiyeFusionPower.dll'){throw 'Unexpected dependency in package'}
+if($dlls.Count -ne 2 -or 'BaiyeFusionPower.dll' -notin $dlls.Name -or 'PLib.dll' -notin $dlls.Name){throw 'Unexpected dependency in package'}
 $versionLine=Get-Content -LiteralPath (Join-Path $root 'mod_info.yaml') | Where-Object {$_ -match '^version:'} | Select-Object -First 1
 $version=($versionLine -replace '^version:\s*','').Trim()
 if($version -notmatch '^\d+\.\d+\.\d+$'){throw 'Invalid package version'}
 Compress-Archive -LiteralPath $package -DestinationPath (Join-Path $root "dist/BaiyeFusionPower-$version.zip") -Force
 if ($InstallTo) {
-    if(Get-Process -Name OxygenNotIncluded -ErrorAction SilentlyContinue){throw 'Exit Oxygen Not Included before installation'}
+    if(Get-Process -Name OxygenNotIncluded,OniMoono -ErrorAction SilentlyContinue){throw 'Exit Oxygen Not Included before installation'}
     if(Test-Path -LiteralPath $InstallTo){
         $backupRoot=Join-Path $root 'dist/install-backups'
         New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null

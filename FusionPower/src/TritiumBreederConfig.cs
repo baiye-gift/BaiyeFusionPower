@@ -21,12 +21,13 @@ namespace Baiye.FusionPower
             def.OverheatTemperature = 573.15f;
             def.Floodable = false;
             def.InputConduitType = ConduitType.Gas;
-            def.UtilityInputOffset = new CellOffset(-1, 0);
+            def.UtilityInputOffset = new CellOffset(-1, 1);
             def.OutputConduitType = ConduitType.Gas;
-            def.UtilityOutputOffset = new CellOffset(1, 1);
+            def.UtilityOutputOffset = new CellOffset(-1, 2);
             def.PowerInputOffset = new CellOffset(0, 0);
             def.LogicInputPorts = LogicOperationalController.CreateSingleInputPortList(new CellOffset(0, 0));
             def.AudioCategory = "Metal";
+            PlantControls.AddPorts(def, new CellOffset(1, 2));
             FusionCodex.Attach(def);
             return def;
         }
@@ -49,7 +50,7 @@ namespace Baiye.FusionPower
             tritium.showInUI = true;
             tritium.SetDefaultStoredItemModifiers(Storage.StandardSealedStorage);
             Storage tailGas = go.AddComponent<Storage>();
-            tailGas.capacityKg = 5f;
+            tailGas.capacityKg = 20f;
             tailGas.showInUI = true;
             tailGas.SetDefaultStoredItemModifiers(Storage.StandardSealedStorage);
 
@@ -78,13 +79,21 @@ namespace Baiye.FusionPower
             dispenser.alwaysDispense = true;
 
             ConduitSecondaryOutput tailPort = go.AddComponent<ConduitSecondaryOutput>();
-            tailPort.portInfo = new ConduitPortInfo(ConduitType.Gas, new CellOffset(-1, 1));
+            tailPort.portInfo = new ConduitPortInfo(ConduitType.Gas, new CellOffset(0, 2));
             ConduitDispenser tailDispenser = go.AddComponent<ConduitDispenser>();
             tailDispenser.conduitType = ConduitType.Gas;
             tailDispenser.useSecondaryOutput = true;
-            tailDispenser.elementFilter = new[] { FusionIds.HashOf(FusionIds.Helium), SimHashes.Hydrogen };
+            tailDispenser.elementFilter = new[] { FusionIds.HashOf(FusionIds.Helium) };
             tailDispenser.storage = tailGas;
             tailDispenser.alwaysDispense = true;
+
+            var hydrogen = go.AddComponent<Storage>();
+            hydrogen.capacityKg = 5f;
+            hydrogen.showInUI = true;
+            hydrogen.SetDefaultStoredItemModifiers(Storage.StandardSealedStorage);
+            go.AddComponent<ConduitSecondaryOutput>().portInfo =
+                new ConduitPortInfo(ConduitType.Gas, new CellOffset(1, 0));
+            go.AddComponent<StartupHydrogenOutput>();
 
             RadiationEmitter emitter = go.AddComponent<RadiationEmitter>();
             emitter.emitType = RadiationEmitter.RadiationEmitterType.Constant;
@@ -97,7 +106,13 @@ namespace Baiye.FusionPower
             go.AddOrGet<TritiumBreederProcess>();
             go.AddOrGet<FusionBatchDispenser>();
             go.AddOrGet<FusionNeutronStatus>();
+            go.AddOrGet<PlantControls>();
             go.AddOrGet<FusionVisuals>().machine = FusionVisuals.Machine.Breeder;
+        }
+
+        public override void DoPostConfigurePreview(BuildingDef def,GameObject go)
+        {
+            go.AddOrGet<NeutronPlacementGuide>();
         }
 
         public override void DoPostConfigureComplete(GameObject go) { }

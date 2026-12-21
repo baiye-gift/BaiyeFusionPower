@@ -26,6 +26,7 @@ namespace Baiye.FusionPower
             def.Overheatable = def.Floodable = false;
             def.AudioCategory = "HollowMetal";
             GeneratedBuildings.RegisterWithOverlay(OverlayScreen.SolidConveyorIDs, ID);
+            PlantControls.AddPorts(def, new CellOffset(2, 3));
             FusionCodex.Attach(def);
             return def;
         }
@@ -47,7 +48,7 @@ namespace Baiye.FusionPower
             prefab.AddTag(RoomConstraints.ConstraintTags.GeneratorType);
             go.AddOrGet<Operational>();
             go.AddOrGet<Generator>().connectedTags = new Tag[0];
-            Storage helium = AddStore(go, 10f);
+            Storage helium = AddStore(go, 50f);
             Storage carbon = AddStore(go, TripleAlphaBalance.CarbonBufferKg);
             Storage cold = AddStore(go, 20f);
             Storage hot = AddStore(go, 20f);
@@ -56,13 +57,13 @@ namespace Baiye.FusionPower
             ConduitConsumer gas = go.AddComponent<ConduitConsumer>();
             gas.conduitType = ConduitType.Gas;
             gas.consumptionRate = 1f;
-            gas.capacityKG = 10f;
+            gas.capacityKG = 50f;
             gas.capacityTag = FusionIds.TagOf(FusionIds.Helium);
             gas.storage = helium;
             gas.wrongElementResult = ConduitConsumer.WrongElementResult.Dump;
             gas.alwaysConsume = gas.forceAlwaysSatisfied = true;
 
-            go.AddComponent<ConduitSecondaryInput>().portInfo = new ConduitPortInfo(ConduitType.Liquid, new CellOffset(0, 0));
+            go.AddComponent<ConduitSecondaryInput>().portInfo = new ConduitPortInfo(ConduitType.Liquid, new CellOffset(0, 3));
             ConduitConsumer liquid = go.AddComponent<ConduitConsumer>();
             liquid.conduitType = ConduitType.Liquid;
             liquid.useSecondaryInput = true;
@@ -73,7 +74,7 @@ namespace Baiye.FusionPower
             liquid.wrongElementResult = ConduitConsumer.WrongElementResult.Dump;
             liquid.alwaysConsume = liquid.forceAlwaysSatisfied = true;
 
-            go.AddComponent<ConduitSecondaryOutput>().portInfo = new ConduitPortInfo(ConduitType.Liquid, new CellOffset(1, 0));
+            go.AddComponent<ConduitSecondaryOutput>().portInfo = new ConduitPortInfo(ConduitType.Liquid, new CellOffset(1, 3));
             ConduitDispenser coolant = go.AddComponent<ConduitDispenser>();
             coolant.conduitType = ConduitType.Liquid;
             coolant.useSecondaryOutput = true;
@@ -97,6 +98,7 @@ namespace Baiye.FusionPower
             go.AddOrGet<TripleAlphaCarbonBatch>();
             go.AddOrGet<TripleAlphaProcess>();
             go.AddOrGet<TripleAlphaStatus>();
+            go.AddOrGet<PlantControls>();
             go.AddOrGet<FusionVisuals>().machine = FusionVisuals.Machine.TripleAlpha;
         }
 

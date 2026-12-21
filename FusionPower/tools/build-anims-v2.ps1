@@ -103,7 +103,32 @@ function Make-Meter([string]$work,[string]$side,[int]$w,[int]$h,[int[]]$rgb,[str
     }
 }
 
+# The clear aperture is only 50 units across. Keep the entire luminous
+# torus inside it, including its outer halo and the maximum pulse.
+function New-ReactorFlux([string]$outputPath) {
+    $img=[Drawing.Bitmap]::new(73,73)
+    for($y=-36;$y -le 36;$y++){
+        for($x=-36;$x -le 36;$x++){
+            $r=[Math]::Sqrt($x*$x+$y*$y)
+            $a=[Math]::Atan2($y,$x)
+            $d=$r-16.5-1.05*[Math]::Sin(3*$a)-.55*[Math]::Cos(5*$a)
+            $hot=.5+.5*[Math]::Cos(3*$a+.5*$d)
+            $core=[Math]::Exp(-$r*$r/24)
+            $rim=[Math]::Exp(-$d*$d/3.8)*(.62+.38*$hot)
+            $plume=[Math]::Exp(-$d*$d/34)
+            $wave=[Math]::Exp(-[Math]::Pow($r-11-1.6*[Math]::Sin(2*$a+.4),2)/1.8)
+            $alpha=[Math]::Min(255,220*$plume+85*$wave+255*$core+95*[Math]::Exp(-$r*$r/195))
+            $red=[Math]::Min(255,37+205*$rim+208*$core+94*$wave)
+            $green=[Math]::Min(255,64+131*$plume+78*$rim+192*$core+60*$wave)
+            $img.SetPixel(($x+36),($y+36),[Drawing.Color]::FromArgb([int]$alpha,[int]$red,[int]$green,255))
+        }
+    }
+    $img.Save($outputPath,[Drawing.Imaging.ImageFormat]::Png)
+    $img.Dispose()
+}
+
 function Make-Flux([hashtable]$spec,[string]$outputPath) {
+    if($spec.Name -eq 'baiye_fusion_reactor'){New-ReactorFlux $outputPath; return}
     $image=[System.Drawing.Bitmap]::new($spec.FxW,$spec.FxH,[System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g=[System.Drawing.Graphics]::FromImage($image)
     $g.SmoothingMode=[System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
@@ -128,6 +153,7 @@ function Meter-X([hashtable]$spec,[string]$side) {
 }
 
 function Add-Still([int]$id,[string]$name,[int]$file,[string]$symbol,[double]$scale) {
+    $opacity='1'
     $size=F $scale
     Add-Line "    <animation id=`"$id`" name=`"$name`" length=`"1000`" looping=`"true`">"
     if($symbol -like 'body*') {
@@ -135,11 +161,11 @@ function Add-Still([int]$id,[string]$name,[int]$file,[string]$symbol,[double]$sc
     } else {
         Add-Line '      <mainline><key id="0"><object_ref id="0" timeline="0" key="0" z_index="0"/></key></mainline>'
     }
-    Add-Line "      <timeline id=`"0`" name=`"$symbol`"><key id=`"0`"><object folder=`"0`" file=`"$file`" x=`"0`" y=`"0`" scale_x=`"$size`" scale_y=`"$size`"/></key></timeline>"
+    Add-Line "      <timeline id=`"0`" name=`"$symbol`"><key id=`"0`"><object a=`"$opacity`" folder=`"0`" file=`"$file`" x=`"0`" y=`"0`" scale_x=`"$size`" scale_y=`"$size`"/></key></timeline>"
     if($symbol -like 'body*') {
-        Add-Line "      <timeline id=`"1`" name=`"meter_left_target_0`"><key id=`"0`"><object folder=`"0`" file=`"4`" x=`"$(Meter-X $script:currentSpec 'left')`" y=`"$($script:currentSpec.MeterY)`"/></key></timeline>"
-        Add-Line "      <timeline id=`"2`" name=`"meter_right_target_0`"><key id=`"0`"><object folder=`"0`" file=`"5`" x=`"$(Meter-X $script:currentSpec 'right')`" y=`"$($script:currentSpec.MeterY)`"/></key></timeline>"
-        Add-Line "      <timeline id=`"3`" name=`"motion_0`"><key id=`"0`"><object folder=`"0`" file=`"3`" x=`"0`" y=`"$($script:currentSpec.MotionY)`" scale_x=`"$(F $script:currentSpec.MotionScale)`" scale_y=`"$(F $script:currentSpec.MotionScale)`"/></key></timeline>"
+        Add-Line "      <timeline id=`"1`" name=`"meter_left_target_0`"><key id=`"0`"><object a=`"$opacity`" folder=`"0`" file=`"4`" x=`"$(Meter-X $script:currentSpec 'left')`" y=`"$($script:currentSpec.MeterY)`"/></key></timeline>"
+        Add-Line "      <timeline id=`"2`" name=`"meter_right_target_0`"><key id=`"0`"><object a=`"$opacity`" folder=`"0`" file=`"5`" x=`"$(Meter-X $script:currentSpec 'right')`" y=`"$($script:currentSpec.MeterY)`"/></key></timeline>"
+        Add-Line "      <timeline id=`"3`" name=`"motion_0`"><key id=`"0`"><object a=`"$opacity`" folder=`"0`" file=`"3`" x=`"0`" y=`"$($script:currentSpec.MotionY)`" scale_x=`"$(F $script:currentSpec.MotionScale)`" scale_y=`"$(F $script:currentSpec.MotionScale)`"/></key></timeline>"
     }
     Add-Line '    </animation>'
 }
@@ -163,17 +189,29 @@ function Add-Working([int]$id,[string]$name,[hashtable]$spec,[int]$frames) {
             $t=$i*100; $cycle=$i*2*[math]::PI/$frames
             $p=if($frames -gt 1){$i/($frames-1.0)}else{0}
             $strength=if($name -eq 'working_pre'){$p}elseif($name -eq 'working_pst'){1-$p}else{1}
-            $bodyScale=F ($spec.Scale*(1+.004*$strength*[math]::Sin($cycle)))
-            $bx=F (1.5*$strength*[math]::Sin($cycle))
-            $by=F (1.5*$strength*[math]::Cos($cycle))
+            $bodyScale=F $spec.Scale
+            $bx=0
+            $by=0
             $alpha=F (.12+.67*$strength*(.88+.12*[math]::Sin($cycle)))
             $travel=if($spec.Motion -eq 'piston'){8}elseif($spec.Motion -eq 'rotor'){4}else{0}
             $my=F ($spec.MotionY+$travel*$strength*[math]::Sin($cycle))
             $angle=if($spec.Motion -eq 'ring'){F ($i*360.0/$frames*$strength)}else{0}
             $motionScale=F $spec.MotionScale
             $motionScaleX=if($spec.Motion -eq 'rotor'){F ($spec.MotionScale*(.95+.05*[math]::Cos($cycle)))}else{$motionScale}
+            if($spec.Name -eq 'baiye_fusion_reactor'){
+                # Stationary housing. The four-fold rotor advances a quarter turn per loop.
+                $bodyScale=F $spec.Scale
+                $bx=$by=0
+                $phase=if($name -eq 'working_loop'){$i/$frames}elseif($name -eq 'working_pre'){-.16*(1-$p*$p)}else{.16*(2*$p-$p*$p)}
+                $angle=F (90*$phase)
+                $plasma=F (-360*$phase)
+                $pulse=F ((.36+.64*$strength)*(1+.056*[Math]::Sin(4*[Math]::PI*$phase)))
+            }
             if($j -eq 0){$attrs="x=`"$bx`" y=`"$by`" scale_x=`"$bodyScale`" scale_y=`"$bodyScale`""}
             elseif($j -eq 1){$attrs="x=`"$bx`" y=`"$my`" angle=`"$angle`" scale_x=`"$motionScaleX`" scale_y=`"$motionScale`""}
+            elseif($j -eq 4 -and $spec.Name -eq 'baiye_fusion_reactor'){
+                $attrs="x=`"0`" y=`"$($spec.MotionY)`" angle=`"$plasma`" scale_x=`"$pulse`" scale_y=`"$pulse`" a=`"$(F $strength)`""
+            }
             elseif($j -eq 4){$fxAngle=if($spec.Motion -eq 'ring'){$angle}else{0};$attrs="x=`"$bx`" y=`"$($spec.MotionY)`" angle=`"$fxAngle`" a=`"$(F $strength)`""}
             else {
                 $x=if($j -eq 2){Meter-X $spec 'left'}else{Meter-X $spec 'right'}
@@ -251,17 +289,20 @@ foreach($spec in $specs) {
     Add-Line "  <entity id=`"0`" name=`"$($spec.Name)`">"
     Add-Still 0 'off' 0 'body_0' $spec.Scale
     Add-Still 1 'on' 0 'body_0' $spec.Scale
-    Add-Working 2 'working_pre' $spec 8
+    $transition=if($spec.Name -eq 'baiye_fusion_reactor'){4}else{8}
+    Add-Working 2 'working_pre' $spec $transition
     Add-Working 3 'working_loop' $spec 16
-    Add-Working 4 'working_pst' $spec 8
+    Add-Working 4 'working_pst' $spec $transition
     Add-Still 5 'idle' 0 'body_0' $spec.Scale
-    Add-Still 6 'place' 0 'body_0' $spec.Scale
+    Add-Still 6 'place' 108 'plan_0' 1
     Add-Still 7 'ui' 2 'ui_0' 1
     Add-MeterAnim 8 'left' 6
     Add-MeterAnim 9 'right' 57
     Add-Line '  </entity>'
     Add-Line '</spriter_data>'
     [System.IO.File]::WriteAllLines((Join-Path $work "$($spec.Name).scml"),$script:xml,[System.Text.UTF8Encoding]::new($false))
+    & python (Join-Path $PSScriptRoot 'blueprint.py') (Join-Path $work "$($spec.Name).scml")
+    if($LASTEXITCODE -ne 0){throw "Blueprint generation failed: $($spec.Name)"}
     & $Kanimal kanim (Join-Path $work "$($spec.Name).scml") -o $dest
     if($LASTEXITCODE -ne 0){throw "KAnim conversion failed: $($spec.Name)"}
 }

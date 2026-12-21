@@ -8,11 +8,13 @@ namespace Baiye.FusionPower
         protected Operational operational;
         protected RadiationEmitter radiation;
         private bool spawned;
+        protected PlantControls panel;
         internal float LastWorkTime { get; private set; } = float.NegativeInfinity;
 
         protected override void OnSpawn()
         {
             base.OnSpawn();
+            panel = GetComponent<PlantControls>();
             operational = GetComponent<Operational>();
             radiation = GetComponent<RadiationEmitter>();
             if (radiation != null) radiation.SetEmitting(false);
@@ -24,7 +26,7 @@ namespace Baiye.FusionPower
         {
             // Advertise demand. A recipe is committed only after the native circuit
             // manager has successfully paid for this consumer's 200 ms power step.
-            bool active = operational != null && operational.IsOperational && dt > 0f && CanProcess(PowerStep);
+            bool active = operational != null && operational.IsOperational && dt > 0f && (panel == null || panel.AllowStep()) && CanProcess(PowerStep);
             if (operational != null) operational.SetActive(active);
             if (!active && radiation != null) radiation.SetEmitting(false);
         }
