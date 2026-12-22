@@ -59,3 +59,9 @@ python FusionPower/tools/verify-anims.py --preview FusionPower/dist/verification
 ./FusionPower/tools/build-package.ps1
 dotnet run --project FusionPower/tests/Regression -c Release
 ```
+
+## 许可
+
+白楪（baiye-gift）的原创内容采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE) 源码可用许可。再分发和衍生作品须保留第 2 条对 Anthropic 等主体的授权限制。游戏资源及第三方内容沿用各自的许可条款。
+
+随附的 PLib 由 Peter Han 编写，沿用其 [MIT 许可](FusionPower/lib/PLib-LICENSE.txt)。
